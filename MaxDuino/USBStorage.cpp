@@ -18,7 +18,7 @@
 
 #ifdef USB_STORAGE_ENABLED
 
-#include "Adafruit_TinyUSB.h"
+#include <Adafruit_TinyUSB.h>
 #include "file_utils.h"
 
 Adafruit_USBD_MSC usb_msc;
@@ -28,8 +28,8 @@ Adafruit_USBD_MSC usb_msc;
 // return number of copied bytes (must be multiple of block size)
 int32_t msc_read_cb (uint32_t lba, void* buffer, uint32_t bufsize)
 {
-  (void) bufsize;
-  return sd.card()->readSector(lba, (uint8_t*) buffer) ? 512 : -1;
+  bool rc = sd.card()->readSectors(lba, (uint8_t*) buffer, bufsize/512);
+  return rc ? bufsize : -1;
 }
 
 // Callback invoked when received WRITE10 command.
@@ -37,8 +37,8 @@ int32_t msc_read_cb (uint32_t lba, void* buffer, uint32_t bufsize)
 // return number of written bytes (must be multiple of block size)
 int32_t msc_write_cb (uint32_t lba, uint8_t* buffer, uint32_t bufsize)
 {
-  (void) bufsize;
-  return sd.card()->writeSector(lba, buffer) ? 512 : -1;
+  bool rc = sd.card()->writeSectors(lba, buffer, bufsize/512);
+  return rc ? bufsize : -1;
 }
 
 // Callback invoked when WRITE10 command is completed (status received and accepted by host).
@@ -46,6 +46,8 @@ int32_t msc_write_cb (uint32_t lba, uint8_t* buffer, uint32_t bufsize)
 void msc_flush_cb (void)
 {
   // nothing to do
+   sd.card()->syncDevice();
+  sd.cacheClear();   // clear file system's cache to force refreshx
 }
 
 void usb_detach()
@@ -72,6 +74,13 @@ void setup_usb_storage()
   // If we don't initialize, board will be enumerated as CDC only
   usb_msc.setUnitReady(false);
   usb_msc.begin();
+
+  // If already enumerated, additional class driverr begin() e.g msc, hid, midi won't take effect until re-enumeration
+  if (TinyUSBDevice.mounted()) {
+    TinyUSBDevice.detach();
+    delay(10);
+    TinyUSBDevice.attach();
+  }
 
   uint32_t sector_count = sd.card()->sectorCount();
 

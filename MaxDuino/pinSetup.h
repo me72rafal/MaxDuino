@@ -73,6 +73,24 @@
   #define WRITE_LOW               digitalWrite(outputPin,LOW)
   #define WRITE_HIGH              digitalWrite(outputPin,HIGH)
 
+#elif defined(ARDUINO_NANO_ESP32)
+
+#define ledPower  8
+#define ledUser 6
+
+  #define outputPin         18
+  #define INIT_OUTPORT            pinMode(outputPin,OUTPUT)
+  #define WRITE_LOW               digitalWrite(outputPin,LOW)
+  #define WRITE_HIGH              digitalWrite(outputPin,HIGH)
+
+  #ifdef EXTRA_LEDS
+    #define USER_LED_SET_VALUE     analogWrite( ledUser, ledvalue)
+    #define USER_LED_OFF            analogWrite( ledUser, 0)
+    #define USER_LED_ON            analogWrite( ledUser, 255)
+
+  #endif
+
+
 #else  //__AVR_ATmega328P__
   //#define MINIDUINO_AMPLI     // For A.Villena's Miniduino new design
   #define outputPin           9
@@ -173,6 +191,41 @@
 #define BUTTON_ADC
 #define btnADC        A0 
 #define btnMotor      2
+
+#elif defined(ARDUINO_NANO_ESP32)
+//
+// Pin definition for Arduino Nano ESP32
+//
+
+
+#if defined(BOARD_HAS_PIN_REMAP) && !defined(BOARD_USES_HW_GPIO_NUMBERS)
+
+// arduino pin definition
+#warning Pin Remap to Arduino used
+
+
+#define chipSelect    10
+#define btnPlay       A3            //Play Button
+#define btnStop       A2            //Stop Button
+#define btnUp         A0            //Up button
+#define btnDown       A1            //Down button
+#define btnMotor      6             //Motor Sense (connect pin to gnd to play, NC for pause)
+#define btnRoot       7             //Return to SD card root
+
+#else
+
+// GPIO pins definition
+#warning GPIO numbers used in pin definitions
+
+#define chipSelect    21
+#define btnPlay       4            //Play Button
+#define btnStop       3            //Stop Button
+#define btnUp         1            //Up button
+#define btnDown       2            //Down button
+#define btnMotor      9             //Motor Sense (connect pin to gnd to play, NC for pause)
+#define btnRoot       10             //Return to SD card root
+
+#endif // BOARD_HAS_PIN_REMAP
 
 #else
   const byte chipSelect = 10;          //Sd card chip select pin

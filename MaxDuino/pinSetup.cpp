@@ -1,3 +1,4 @@
+#include "configs.h"
 #include "Arduino.h"
 #include "pinSetup.h"
 
@@ -153,6 +154,43 @@ void pinsetup()
 
    
 #elif defined(SEEED_XIAO_M0) || defined(ARDUINO_XIAO_ESP32C3) || defined(ARDUINO_ESP8266_WEMOS_D1MINI)
+
+// BUTTON PIN CONFIGURATION
+  // n.a.
+
+#elif defined(ARDUINO_NANO_ESP32)
+
+  pinMode(btnPlay,INPUT_PULLUP);
+  //digitalWrite(btnPlay,HIGH);
+  pinMode(btnStop,INPUT_PULLUP);
+  //digitalWrite(btnStop,HIGH);
+  pinMode(btnUp,INPUT_PULLUP);
+  //digitalWrite(btnUp,HIGH);
+  pinMode(btnDown,INPUT_PULLUP);
+  //digitalWrite(btnDown,HIGH);
+  pinMode(btnMotor, INPUT_PULLUP);
+  //digitalWrite(btnMotor,HIGH);
+  pinMode(btnRoot, INPUT_PULLUP);
+  //digitalWrite(btnRoot, HIGH); 
+
+  /*
+  pinMode(LEDB, OUTPUT);
+  digitalWrite(LEDB, LOW); 
+  pinMode(LEDR, OUTPUT);
+    digitalWrite(LEDR, LOW); 
+
+  pinMode(LEDG, OUTPUT);
+  digitalWrite(LEDG, HIGH); 
+  pinMode(LED_BUILTIN, OUTPUT); 
+  */
+
+#ifdef EXTRA_LEDS
+#warning Use support of extra LEDs
+  pinMode( ledPower, OUTPUT );
+  analogWrite( ledPower, 255);
+  pinMode( ledUser, OUTPUT );
+  analogWrite( ledUser, 0);
+#endif
 
   // BUTTON PIN CONFIGURATION
   // n.a.

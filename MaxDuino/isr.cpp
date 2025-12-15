@@ -11,6 +11,7 @@ volatile byte isStopped=false;
 volatile byte pinState=LOW;
 volatile bool isPauseBlock = false;
 volatile bool wasPauseBlock = false;
+  
 
 void reset_output_state() {
   // not really part of the ISR, just part of the output
@@ -18,9 +19,19 @@ void reset_output_state() {
   WRITE_LOW;
   wasPauseBlock=false;
   isPauseBlock=false;
+  
+  #ifdef EXTRA_LEDS
+          USER_LED_OFF;
+  #endif
 }
 
+#ifndef ESP32
 void wave2() {
+#else
+void ARDUINO_ISR_ATTR wave2() {
+#endif //ESP32
+
+
   //ISR Output routine
 //  unsigned long zeroTime = micros();
   word workingPeriod = word(readBuffer[readpos], readBuffer[readpos+1]);
@@ -29,11 +40,21 @@ void wave2() {
   #ifdef DIRECT_RECORDING
   static unsigned long directSampleLength;
   #endif
+
+  #ifdef EXTRA_LEDS
+    USER_LED_ON;
+  #endif
  
   if(isStopped)
   {
+#ifdef EXTRA_LEDS
+    USER_LED_OFF;
+#endif
+
     newTime = 50000;
     goto _set_period;
+
+
   }
 
   if bitRead(workingPeriod, 15)          
@@ -47,9 +68,10 @@ void wave2() {
       //pinState = LOW;
       //WRITE_LOW;
       pinState = !pinState;
-      if (pinState == LOW) {
-        WRITE_LOW; 
-      else   
+
+      if (pinState == LOW)
+        WRITE_LOW;  
+      else 
         WRITE_HIGH;
      
       goto _next;
@@ -74,7 +96,10 @@ void wave2() {
       {
         readpos = 0;
         // swap read and write buffers
-        volatile byte * tmp = readBuffer;
+
+        
+        volatile buffer_data_t * tmp = readBuffer;
+        
         readBuffer = writeBuffer;
         writeBuffer = tmp;
         morebuff = true;                  //Request more data to fill inactive page
@@ -123,9 +148,9 @@ void wave2() {
   if (pauseFlipBit || !isPauseBlock)
     pinState = !pinState;
 
-  if (pinState == LOW)
+  if (pinState == LOW) 
     WRITE_LOW;    
-  else
+  else 
     WRITE_HIGH;
 
   if (isPauseBlock)
@@ -158,7 +183,10 @@ _next:
   {
     readpos = 0;
     // swap read and write buffers
-    volatile byte * tmp = readBuffer;
+
+    
+    volatile buffer_data_t * tmp = readBuffer;
+    
     readBuffer = writeBuffer;
     writeBuffer = tmp;
     morebuff = true;                  //Request more data to fill inactive page

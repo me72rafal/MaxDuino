@@ -115,12 +115,13 @@ void debouncemax(bool (*button_fn)())
   for(byte i=4; i>0; i--)
   {
     if (!button_fn()) break;
-    delay(50);
-  }
+  delay(50);
+}
 }
 
 void checkLastButton()
 {
-  if(!button_down() && !button_up() && !button_play() && !button_stop()) lastbtn=false; 
+  if(!button_down() && !button_up() && !button_play() && !button_stop()) 
+    lastbtn=false; 
   delay(50);
 }

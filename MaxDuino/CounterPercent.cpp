@@ -137,6 +137,7 @@ void lcdTime() {
 }
 
 void lcdPercent() {
+  
   newpct=(100 * bytesRead)/filesize;                   
   if (currpct==100) {
       currpct= 0;
@@ -152,14 +153,14 @@ void lcdPercent() {
       #ifdef XY2force
         if (newpct <10) {
           input[0]=' ';
-          input[1]=48+(newpct%10);
+          input[1]='0'+(newpct%10);
           input[2]='%';
           input[3]=0;
           sendStrXY((char *)input,8,0);
         }
         else if (newpct <100) {
-          input[0]=48+(newpct/10);
-          input[1]=48+(newpct%10);
+          input[0]='0'+(newpct/10);
+          input[1]='0'+(newpct%10);
           input[2]='%';
           input[3]=0;
           sendStrXY((char *)input,8,0);

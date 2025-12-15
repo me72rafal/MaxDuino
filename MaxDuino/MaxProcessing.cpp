@@ -25,6 +25,16 @@
 #include "oric.h"
 #include "kansas_4b.h"
 
+#ifdef SORT_DIRS
+#include <DoubleLinkedList.h>
+#include "sort_dirs.h"
+extern DoubleLinkedList<dirEntry> dirEntries;
+#endif
+
+#ifdef TURBO_MODES
+extern int turbo;
+#endif
+
 //Temporarily store for a pulse period before loading it into the buffer.
 word currentPeriod=1;
 
@@ -71,9 +81,16 @@ void UniPlay(){
 
   // on entry, currentFile is already pointing to the file entry you want to play
   // and fileName is already set
+
+  #ifdef SORT_DIRS
+  if(!entry.open(currentDir, dirEntries.get(currentFile)->index, O_RDONLY)) {
+  //  printtextF(PSTR("Error Opening File"),0);
+  }
+  #else
   if(!entry.open(currentDir, currentFile, O_RDONLY)) {
   //  printtextF(PSTR("Error Opening File"),0);
   }
+  #endif
 
 #ifdef ID11CDTspeedup
   AMScdt = false;
@@ -100,8 +117,17 @@ void UniPlay(){
   jtapflag=255;
 
   reset_output_state();
+
+  #ifdef SERIALSCREEN
+  Serial.println("Initialize timer");
+  #endif
   Timer.initialize(100000); //100ms pause prevents anything bad happening before we're ready
+  
+  #ifdef ESP32
+  Timer.attInterrupt(wave2); // attachInterrupt is restricted in ESP-IDF
+  #else
   Timer.attachInterrupt(wave2);
+  #endif
 }
 
 void UniStop() {
@@ -118,6 +144,7 @@ void UniStop() {
   casduino = CASDUINO_FILETYPE::NONE;
 #endif
   reset_output_state();
+
 }
 
 bool getNextDataByte() {
@@ -152,6 +179,11 @@ bool getNextDataByte() {
       return false;  // exit
     }
   } else {                         // If we reached the EOF
+
+    #ifdef SERIALSCREEN
+    Serial.println("EOF");
+
+    #endif
     
   #ifdef AYPLAY
     // Check if need to send checksum
@@ -202,6 +234,7 @@ void writeData() {
 }
 
 void StandardBlock() {
+
   //Standard Block Playback
   switch (currentBlockTask) {
     case BLOCKTASK::PILOT:
@@ -352,8 +385,9 @@ void writeDataDirect16() {
     // 5e7e:	81 83       	std	Z+1, r24	; 0x01
     // 5e80:	78 94       	sei
 
-    const byte _b1 = currentByte;
-    volatile byte * _wb = writeBuffer+writepos;
+    const buffer_data_t _b1 = currentByte;
+    volatile buffer_data_t * _wb = writeBuffer+writepos;
+    
     noInterrupts();                       //Pause interrupts while we add a period to the buffer
     *_wb = 0x47; // = ((1<<14) + (7<<8))>>8
     *(_wb+1) = _b1;
@@ -460,15 +494,20 @@ void TZXProcess() {
       //ID Processing
       switch(currentID) {
         case BLOCKID::ID10:
-          //Process ID10 - Standard Block
+
+        //Process ID10 - Standard Block
           switch (currentBlockTask) {
             case BLOCKTASK::READPARAM:
               block_mem_oled();
               if(ReadWord()) {
                 pauseLength = outWord;
+              } else {
+                Serial.println("ERROR READING1");
               }
               if(ReadWord()) {
                 bytesToRead = outWord +1;
+              } else {
+                Serial.println("ERROR READING2");
               }
               if(ReadByte()) {
                 if(outByte == 0) {
@@ -485,6 +524,7 @@ void TZXProcess() {
               onePulse = ONEPULSE;
               currentBlockTask = BLOCKTASK::PILOT;
               usedBitsInLastByte=8;
+
               break;
             
             default:
@@ -494,6 +534,8 @@ void TZXProcess() {
           break;
       
         case BLOCKID::ID11:
+
+
           //Process ID11 - Turbo Tape Block
           switch (currentBlockTask) {
             case BLOCKTASK::READPARAM:
@@ -1098,9 +1140,24 @@ void TZXLoop() {
     TZXProcess();                           //generate the next period to add to the buffer
     if(currentPeriod>0) {
       //add period to the buffer
-      const byte _b1 = currentPeriod /256;
-      const byte _b2 = currentPeriod %256;
-      volatile byte * _wb = writeBuffer+writepos;
+
+      #ifdef TURBO_MODES
+
+      if bitRead( currentPeriod, 15) { // need to keep the set pause indicator if set
+        bitClear( currentPeriod, 15);
+        currentPeriod = currentPeriod >> turbo;
+        bitSet( currentPeriod, 15);
+      } else { // otherwise just divide the current period by turbo multiplier
+        currentPeriod = currentPeriod >> turbo;
+      }
+      #endif // TURBO_MODES
+
+      
+      const buffer_data_t _b1 = currentPeriod /256;
+      const buffer_data_t _b2 = currentPeriod %256;
+
+      volatile buffer_data_t  * _wb = writeBuffer+writepos;
+      
       noInterrupts();                       //Pause interrupts while we add a period to the buffer
       *_wb = _b1;
       *(_wb+1) = _b2;

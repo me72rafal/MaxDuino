@@ -134,5 +134,30 @@ extern byte jtapflag;
 #define DEBUG 0
 
 void block_mem_oled();
+void changeDirRoot();
+void changeDirParent();
+void changeDir();
+void getMaxFile();
+void playFile();
+void GetAndPlayBlock();
+void upFile();
+void downFile();
+void upHalfSearchFile();
+void downHalfSearchFile();
+
+#ifdef TURBO_MODES
+
+enum class CONTROL_MODE : byte
+{
+  MODE_NORMAL_PULSE = 0x00,  // normal pulse/
+  MODE_INV_PULSE = 0x01, //  inversed pulse
+  MODE_TURBO_2X = 0x02, // turbo 2x
+  MODE_TURBO_4X = 0x03, // turbo 4x
+  MODE_UNKNOWN = 0x04, // illegal
+};
+
+#endif
+
+
 
 #endif // MAXDUINO_H_INCLUDED

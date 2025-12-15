@@ -69,7 +69,7 @@
 #define btnRoot_AS_PIVOT
   #define SHOW_DIRPOS
       //#define SHOW_STATUS_LCD
-      #define SHOW_DIRNAMES
+  //    #define SHOW_DIRNAMES
       
   #define SHOW_BLOCKPOS_LCD
   
@@ -77,7 +77,7 @@
 #define XY2                      // use double size font wihtout status line for menu
 #define XY2force                    // Use with care: delay interrupts and crash with other options, needs I2CFAST
 
-#define SHOW_CNTR
+//#define SHOW_CNTR
 #define SHOW_PCT
 #define CNTRBASE 100                // 100 for sss, 60 for m:ss (sorry, no space for separator)
 #define MAXPAUSE_PERIOD   8191      // millis, max 8191
@@ -117,13 +117,13 @@
 //#define EEPROM_LOGO_COMPRESS
 //#define LOAD_MEM_LOGO             // legacy, logo is not in EEPROM then wasting memory.
 //#define RECORD_EEPROM_LOGO        // Uncommenting RECORD_EEPROM deactivates #define Use_MENU
-#define LOAD_EEPROM_LOGO 
+//#define LOAD_EEPROM_LOGO 
 
 // for list of logos, see filenames in "logos" folder, and remove the logo_ prefix from the filename
 // either use the below defines, or use -DLOGO
-#define LOGO_128_64 cablemax
-#define LOGO_128_32 LOGOMAXDUINO
-#define LOGO_84_48 LOGOMAXDUINO
+//#define LOGO_128_64 cablemax
+//#define LOGO_128_32 LOGOMAXDUINO
+//#define LOGO_84_48 LOGOMAXDUINO
 
 /////////////////////
 //      FONTS      //

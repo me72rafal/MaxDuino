@@ -2,6 +2,14 @@
 #include "Arduino.h"
 #include "TimerCounter.h"
 
+#if defined(ESP32)
+// ESP32 code derived from TimerInterrupt_Generic by Khoi Hoang
+// ESP32 has an operating system / SDK layer we need to use
+#include <esp32-hal-timer.h>
+#define MAX_ESP32_NUM_TIMERS 4
+// typedef void (*timer_callback)  (void);
+#endif // (not) ESP32
+
 /*
  *  Interrupt and PWM utilities for 16 bit Timer1 on ATmega168/328
  *  Original code by Jesse Tane for http://labs.ideo.com August 2008
@@ -10,87 +18,104 @@
 timerCallback isrCallback = NULL;
 
 #if defined(__arm__) && defined(__STM32F1__)
-//clase derivada
-class HwTimerCounter:public HardwareTimer
+
+#error ARM/STM32S1
+// clase derivada
+class HwTimerCounter : public HardwareTimer
 {
-  public:
-    HwTimerCounter(uint8 timerNum) : HardwareTimer(timerNum) {};
-    void setSTM32Period(unsigned long microseconds) __attribute__((always_inline)) {
-      
-/*    if (microseconds < 65536/36) {
-      this->setPrescaleFactor(F_CPU/1000000/36);
-      this->setOverflow(microseconds*36);
-    }else
-    if (microseconds < 65536/18) {
-      this->setPrescaleFactor(F_CPU/1000000/18);
-      this->setOverflow(microseconds*18);
-    }else */
-    if (microseconds < 65536/24) {
-      this->setPrescaleFactor(F_CPU/1000000/24);
-      this->setOverflow(microseconds*24);
-    }else    
-/*    if (microseconds < 65536/16) {
-      this->setPrescaleFactor(F_CPU/1000000/16);
-      this->setOverflow(microseconds*16);
-    }else */
-    if (microseconds < 65536/8) {
-      this->setPrescaleFactor(F_CPU/1000000/8);
-      this->setOverflow(microseconds*8);
-    }else
-    if (microseconds < 65536/4) {
-      this->setPrescaleFactor(F_CPU/1000000/4);
-      this->setOverflow(microseconds*4);
-    }else
-    if (microseconds < 65536/2) {
-      this->setPrescaleFactor(F_CPU/1000000/2);
-      this->setOverflow(microseconds*2);
-    }else
-    if (microseconds < 65536) {
-      this->setPrescaleFactor(F_CPU/1000000);
-      this->setOverflow(microseconds);
-    }else
-    if (microseconds < 65536*2) {
-      this->setPrescaleFactor(F_CPU/1000000*2);
-      this->setOverflow(microseconds/2);
-    }else
-    if (microseconds < 65536*4) {
-      this->setPrescaleFactor(F_CPU/1000000*4);
-      this->setOverflow(microseconds/4);
-    }else
-    if (microseconds < 65536*8) {
-      this->setPrescaleFactor(F_CPU/1000000*8);
-      this->setOverflow(microseconds/8);
-    }else
-/*    if (microseconds < 65536*16) {
-      this->setPrescaleFactor(F_CPU/1000000*16);
-      this->setOverflow(microseconds/16);
-    }else
-    if (microseconds < 65536*32) {
-      this->setPrescaleFactor(F_CPU/1000000*32);
-      this->setOverflow(microseconds/32);
-    }else */
-    if (microseconds < 65536*64) {
-      this->setPrescaleFactor(F_CPU/1000000*64);
-      this->setOverflow(microseconds/64);
-    }else
-/*    if (microseconds < 65536*128) {
-      this->setPrescaleFactor(F_CPU/1000000*128);
-      this->setOverflow(microseconds/128);
-    }else
-    if (microseconds < 65536*256) {
-      this->setPrescaleFactor(F_CPU/1000000*256);
-      this->setOverflow(microseconds/256);
-    }else */
-    if (microseconds < 65536*512) {                                    
-      this->setPrescaleFactor(F_CPU/1000000*512);
-      this->setOverflow(microseconds/512);
-    }else {                           
-      this->setPrescaleFactor(F_CPU/1000000*512);
-      this->setOverflow(65535);      
+public:
+  HwTimerCounter(uint8 timerNum) : HardwareTimer(timerNum) {};
+  void setSTM32Period(unsigned long microseconds) __attribute__((always_inline))
+  {
+
+    /*    if (microseconds < 65536/36) {
+          this->setPrescaleFactor(F_CPU/1000000/36);
+          this->setOverflow(microseconds*36);
+        }else
+        if (microseconds < 65536/18) {
+          this->setPrescaleFactor(F_CPU/1000000/18);
+          this->setOverflow(microseconds*18);
+        }else */
+    if (microseconds < 65536 / 24)
+    {
+      this->setPrescaleFactor(F_CPU / 1000000 / 24);
+      this->setOverflow(microseconds * 24);
     }
+    else
+      /*    if (microseconds < 65536/16) {
+            this->setPrescaleFactor(F_CPU/1000000/16);
+            this->setOverflow(microseconds*16);
+          }else */
+      if (microseconds < 65536 / 8)
+      {
+        this->setPrescaleFactor(F_CPU / 1000000 / 8);
+        this->setOverflow(microseconds * 8);
+      }
+      else if (microseconds < 65536 / 4)
+      {
+        this->setPrescaleFactor(F_CPU / 1000000 / 4);
+        this->setOverflow(microseconds * 4);
+      }
+      else if (microseconds < 65536 / 2)
+      {
+        this->setPrescaleFactor(F_CPU / 1000000 / 2);
+        this->setOverflow(microseconds * 2);
+      }
+      else if (microseconds < 65536)
+      {
+        this->setPrescaleFactor(F_CPU / 1000000);
+        this->setOverflow(microseconds);
+      }
+      else if (microseconds < 65536 * 2)
+      {
+        this->setPrescaleFactor(F_CPU / 1000000 * 2);
+        this->setOverflow(microseconds / 2);
+      }
+      else if (microseconds < 65536 * 4)
+      {
+        this->setPrescaleFactor(F_CPU / 1000000 * 4);
+        this->setOverflow(microseconds / 4);
+      }
+      else if (microseconds < 65536 * 8)
+      {
+        this->setPrescaleFactor(F_CPU / 1000000 * 8);
+        this->setOverflow(microseconds / 8);
+      }
+      else
+        /*    if (microseconds < 65536*16) {
+              this->setPrescaleFactor(F_CPU/1000000*16);
+              this->setOverflow(microseconds/16);
+            }else
+            if (microseconds < 65536*32) {
+              this->setPrescaleFactor(F_CPU/1000000*32);
+              this->setOverflow(microseconds/32);
+            }else */
+        if (microseconds < 65536 * 64)
+        {
+          this->setPrescaleFactor(F_CPU / 1000000 * 64);
+          this->setOverflow(microseconds / 64);
+        }
+        else
+          /*    if (microseconds < 65536*128) {
+                this->setPrescaleFactor(F_CPU/1000000*128);
+                this->setOverflow(microseconds/128);
+              }else
+              if (microseconds < 65536*256) {
+                this->setPrescaleFactor(F_CPU/1000000*256);
+                this->setOverflow(microseconds/256);
+              }else */
+          if (microseconds < 65536 * 512)
+          {
+            this->setPrescaleFactor(F_CPU / 1000000 * 512);
+            this->setOverflow(microseconds / 512);
+          }
+          else
+          {
+            this->setPrescaleFactor(F_CPU / 1000000 * 512);
+            this->setOverflow(65535);
+          }
     this->refresh();
   }
-
 };
 
 #define TIMER_CHANNEL 2 // channel 2
@@ -105,7 +130,7 @@ void TimerCounter::stop()
 void TimerCounter::initialize(unsigned long period)
 {
   // behaviour of other timers is to set period
-  setPeriod(period);  
+  setPeriod(period);
 }
 
 void TimerCounter::setPeriod(unsigned long period)
@@ -122,128 +147,144 @@ void TimerCounter::attachInterrupt(timerCallback isr)
 
 #elif defined(__AVR_ATmega4809__) || defined(__AVR_ATmega4808__)
 
-#define TIMER1_RESOLUTION 65536UL  // Timer1 is 16 bit
+#warning ATMEGA4809/4808
+
+#define TIMER1_RESOLUTION 65536UL // Timer1 is 16 bit
 
 unsigned long _current_microseconds;
 TimerCounter::TimerCounter()
 {
-    _current_microseconds = 0;
+  _current_microseconds = 0;
 }
 
-void TimerCounter::initialize(unsigned long microseconds) {
-    // turn off split mode (enabled at startup on TCA0 for MegaCoreX).
-    // Ensure timer is stopped for this:
-    TCA0.SINGLE.CTRLA &= ~(TCA_SINGLE_ENABLE_bm);     //stop the timer   
-    TCA0.SPLIT.CTRLD &= ~(TCA_SINGLE_SPLITM_bm);
-    TCA0.SINGLE.INTCTRL = 0; // Disable all interrupts on timer A
-    TCA0.SINGLE.EVCTRL &= ~(TCA_SINGLE_CNTEI_bm); // disable event counting
-    TCA0.SINGLE.CTRLESET = TCA_SINGLE_CMD_RESTART_gc;
+void TimerCounter::initialize(unsigned long microseconds)
+{
+  // turn off split mode (enabled at startup on TCA0 for MegaCoreX).
+  // Ensure timer is stopped for this:
+  TCA0.SINGLE.CTRLA &= ~(TCA_SINGLE_ENABLE_bm); // stop the timer
+  TCA0.SPLIT.CTRLD &= ~(TCA_SINGLE_SPLITM_bm);
+  TCA0.SINGLE.INTCTRL = 0;                      // Disable all interrupts on timer A
+  TCA0.SINGLE.EVCTRL &= ~(TCA_SINGLE_CNTEI_bm); // disable event counting
+  TCA0.SINGLE.CTRLESET = TCA_SINGLE_CMD_RESTART_gc;
 
-    TCA0.SINGLE.CTRLB = TCA_SINGLE_WGMODE_NORMAL_gc; // set mode as NORMAL, stop the timer
-    //TCA0.SINGLE.CTRLB = TCA_SINGLE_WGMODE_DSBOTTOM_gc;        // set mode as DSBOTTOM, stop the timer
+  TCA0.SINGLE.CTRLB = TCA_SINGLE_WGMODE_NORMAL_gc; // set mode as NORMAL, stop the timer
+  // TCA0.SINGLE.CTRLB = TCA_SINGLE_WGMODE_DSBOTTOM_gc;        // set mode as DSBOTTOM, stop the timer
 
-    //TCA0.SINGLE.CTRLB = TCA_SINGLE_WGMODE_SINGLESLOPE_gc;        // set mode as SINGLESLOPE, stop the timer
-    //TCA0.SINGLE.CTRLA |= (TCA_SINGLE_CLKSEL_DIV64_gc) | (TCA_SINGLE_ENABLE_bm);
-    //TCA0.SINGLE.CTRLA &= ~(TCA_SINGLE_ENABLE_bm);     //stop the timer   
-    /* disable event counting */
-    //TCA0.SINGLE.EVCTRL &= ~(TCA_SINGLE_CNTEI_bm);
-    setPeriod(microseconds);
+  // TCA0.SINGLE.CTRLB = TCA_SINGLE_WGMODE_SINGLESLOPE_gc;        // set mode as SINGLESLOPE, stop the timer
+  // TCA0.SINGLE.CTRLA |= (TCA_SINGLE_CLKSEL_DIV64_gc) | (TCA_SINGLE_ENABLE_bm);
+  // TCA0.SINGLE.CTRLA &= ~(TCA_SINGLE_ENABLE_bm);     //stop the timer
+  /* disable event counting */
+  // TCA0.SINGLE.EVCTRL &= ~(TCA_SINGLE_CNTEI_bm);
+  setPeriod(microseconds);
 }
 
-void TimerCounter::setPeriod(unsigned long microseconds) {
-    unsigned short pwmPeriod;
-    unsigned char clockSelectBits;
+void TimerCounter::setPeriod(unsigned long microseconds)
+{
+  unsigned short pwmPeriod;
+  unsigned char clockSelectBits;
 
-    if (_current_microseconds == microseconds)
-    {
-        // nothing to do - timer is already set for the correct
-        // period, and it will just wrap and repeat and retrigger
-        // the interrupt anyway
-        return;
-    }
+  if (_current_microseconds == microseconds)
+  {
+    // nothing to do - timer is already set for the correct
+    // period, and it will just wrap and repeat and retrigger
+    // the interrupt anyway
+    return;
+  }
 
-    _current_microseconds = microseconds;
+  _current_microseconds = microseconds;
 
-    //DSBOTTOM: the counter runs backwards after TOP, interrupt is at BOTTOM so divide microseconds by 2
-    //const unsigned long cycles = (F_CPU / 1000000) * microseconds;
+  // DSBOTTOM: the counter runs backwards after TOP, interrupt is at BOTTOM so divide microseconds by 2
+  // const unsigned long cycles = (F_CPU / 1000000) * microseconds;
 
-    //NORMAL: the counter runs to TOP, interrupt is at TOP
-    const unsigned long cycles = (F_CPU / 1000000) * microseconds;
+  // NORMAL: the counter runs to TOP, interrupt is at TOP
+  const unsigned long cycles = (F_CPU / 1000000) * microseconds;
 
-    /*
-    if (cycles < TIMER1_RESOLUTION * 1) {
-        clockSelectBits = TCA_SINGLE_CLKSEL_DIV1_gc;    
-        pwmPeriod = cycles / 1;
-    } else {
-        clockSelectBits = TCA_SINGLE_CLKSEL_DIV64_gc;    
-        pwmPeriod = TIMER1_RESOLUTION - 1;
-    }
-    */  
+  /*
+  if (cycles < TIMER1_RESOLUTION * 1) {
+      clockSelectBits = TCA_SINGLE_CLKSEL_DIV1_gc;
+      pwmPeriod = cycles / 1;
+  } else {
+      clockSelectBits = TCA_SINGLE_CLKSEL_DIV64_gc;
+      pwmPeriod = TIMER1_RESOLUTION - 1;
+  }
+  */
 
-    if (cycles < TIMER1_RESOLUTION) {
-    //clockSelectBits = _BV(CS10);
+  if (cycles < TIMER1_RESOLUTION)
+  {
+    // clockSelectBits = _BV(CS10);
     clockSelectBits = TCA_SINGLE_CLKSEL_DIV1_gc;
     pwmPeriod = cycles;
-    } else
-    if (cycles < TIMER1_RESOLUTION * 2) {
-    //clockSelectBits = _BV(CS10);
+  }
+  else if (cycles < TIMER1_RESOLUTION * 2)
+  {
+    // clockSelectBits = _BV(CS10);
     clockSelectBits = TCA_SINGLE_CLKSEL_DIV2_gc;
     pwmPeriod = cycles / 2;
-    } else 
-    if (cycles < TIMER1_RESOLUTION * 4) {
-    //clockSelectBits = _BV(CS10);
+  }
+  else if (cycles < TIMER1_RESOLUTION * 4)
+  {
+    // clockSelectBits = _BV(CS10);
     clockSelectBits = TCA_SINGLE_CLKSEL_DIV4_gc;
     pwmPeriod = cycles / 4;
-    } else  
-    if (cycles < TIMER1_RESOLUTION * 8) {
-    //clockSelectBits = _BV(CS11);
+  }
+  else if (cycles < TIMER1_RESOLUTION * 8)
+  {
+    // clockSelectBits = _BV(CS11);
     clockSelectBits = TCA_SINGLE_CLKSEL_DIV8_gc;
     pwmPeriod = cycles / 8;
-    } else
-    if (cycles < TIMER1_RESOLUTION * 16) {
-    //clockSelectBits = _BV(CS10);
+  }
+  else if (cycles < TIMER1_RESOLUTION * 16)
+  {
+    // clockSelectBits = _BV(CS10);
     clockSelectBits = TCA_SINGLE_CLKSEL_DIV16_gc;
     pwmPeriod = cycles / 16;
-    } else
-    if (cycles < TIMER1_RESOLUTION * 64) {
-    //clockSelectBits = _BV(CS11) | _BV(CS10);
-    clockSelectBits = TCA_SINGLE_CLKSEL_DIV64_gc;    
+  }
+  else if (cycles < TIMER1_RESOLUTION * 64)
+  {
+    // clockSelectBits = _BV(CS11) | _BV(CS10);
+    clockSelectBits = TCA_SINGLE_CLKSEL_DIV64_gc;
     pwmPeriod = cycles / 64;
-    } else
-    if (cycles < TIMER1_RESOLUTION * 256) {
-    //clockSelectBits = _BV(CS12);
-    clockSelectBits = TCA_SINGLE_CLKSEL_DIV256_gc;   
+  }
+  else if (cycles < TIMER1_RESOLUTION * 256)
+  {
+    // clockSelectBits = _BV(CS12);
+    clockSelectBits = TCA_SINGLE_CLKSEL_DIV256_gc;
     pwmPeriod = cycles / 256;
-    } else
-    if (cycles < TIMER1_RESOLUTION * 1024) {
-    //clockSelectBits = _BV(CS12) | _BV(CS10);
+  }
+  else if (cycles < TIMER1_RESOLUTION * 1024)
+  {
+    // clockSelectBits = _BV(CS12) | _BV(CS10);
     clockSelectBits = TCA_SINGLE_CLKSEL_DIV1024_gc;
     pwmPeriod = cycles / 1024;
-    } else {
-    //clockSelectBits = _BV(CS12) | _BV(CS10);
-    clockSelectBits = TCA_SINGLE_CLKSEL_DIV1024_gc;    
+  }
+  else
+  {
+    // clockSelectBits = _BV(CS12) | _BV(CS10);
+    clockSelectBits = TCA_SINGLE_CLKSEL_DIV1024_gc;
     pwmPeriod = TIMER1_RESOLUTION - 1;
-    }
+  }
 
-    //ICR1 = pwmPeriod;
-    TCA0.SINGLE.PER = pwmPeriod;
-    //TCA0.SINGLE.PER = cycles / 64;
-                                        // set clock source and start timer
-    TCA0.SINGLE.CTRLA = clockSelectBits | TCA_SINGLE_ENABLE_bm;
+  // ICR1 = pwmPeriod;
+  TCA0.SINGLE.PER = pwmPeriod;
+  // TCA0.SINGLE.PER = cycles / 64;
+  //  set clock source and start timer
+  TCA0.SINGLE.CTRLA = clockSelectBits | TCA_SINGLE_ENABLE_bm;
 }
 
-void TimerCounter::stop() {
-    //TCCR1B = _BV(WGM13);
-    //TCA0.SINGLE.CTRLB=TCA_SINGLE_WGMODE_NORMAL_gc;
-    //TCA0.SINGLE.CTRLA =0;
-    TCA0.SINGLE.CTRLA &= ~(TCA_SINGLE_ENABLE_bm);
+void TimerCounter::stop()
+{
+  // TCCR1B = _BV(WGM13);
+  // TCA0.SINGLE.CTRLB=TCA_SINGLE_WGMODE_NORMAL_gc;
+  // TCA0.SINGLE.CTRLA =0;
+  TCA0.SINGLE.CTRLA &= ~(TCA_SINGLE_ENABLE_bm);
 }
 
-void TimerCounter::attachInterrupt(timerCallback isr) {
-    isrCallback = isr;
-    //TIMSK1 = _BV(TOIE1);
-    /* enable overflow interrupt */
-    TCA0.SINGLE.INTCTRL |= TCA_SINGLE_OVF_bm;
+void TimerCounter::attachInterrupt(timerCallback isr)
+{
+  isrCallback = isr;
+  // TIMSK1 = _BV(TOIE1);
+  /* enable overflow interrupt */
+  TCA0.SINGLE.INTCTRL |= TCA_SINGLE_OVF_bm;
 }
 
 ISR(TCA0_OVF_vect)
@@ -252,59 +293,72 @@ ISR(TCA0_OVF_vect)
     (*isrCallback)();
   /* The interrupt flag has to be cleared manually */
   TCA0.SINGLE.INTFLAGS = TCA_SINGLE_OVF_bm;
-}  
-
-#elif defined(__AVR_ATmega328P__) || defined ( __AVR_ATmega2560__) || defined(__AVR_ATmega32U4__)
-
-#define TIMER1_RESOLUTION 65536UL  // Timer1 is 16 bit
-
-TimerCounter::TimerCounter(){};
-
-void TimerCounter::initialize(unsigned long microseconds) {
-    TCCR1B = _BV(WGM13);        // set mode as phase and frequency correct pwm, stop the timer
-    TCCR1A = 0;                 // clear control register A 
-    setPeriod(microseconds);
 }
 
-void TimerCounter::setPeriod(unsigned long microseconds) {
-    const unsigned long cycles = (F_CPU / 2000000) * microseconds;
-    unsigned short pwmPeriod;
-    unsigned char clockSelectBits;
+#elif defined(__AVR_ATmega328P__) || defined(__AVR_ATmega2560__) || defined(__AVR_ATmega32U4__)
 
-    if (cycles < TIMER1_RESOLUTION) {
+#warning ATMEGA328P/2560/32u4
+
+#define TIMER1_RESOLUTION 65536UL // Timer1 is 16 bit
+
+TimerCounter::TimerCounter() {};
+
+void TimerCounter::initialize(unsigned long microseconds)
+{
+  TCCR1B = _BV(WGM13); // set mode as phase and frequency correct pwm, stop the timer
+  TCCR1A = 0;          // clear control register A
+  setPeriod(microseconds);
+}
+
+void TimerCounter::setPeriod(unsigned long microseconds)
+{
+  const unsigned long cycles = (F_CPU / 2000000) * microseconds;
+  unsigned short pwmPeriod;
+  unsigned char clockSelectBits;
+
+  if (cycles < TIMER1_RESOLUTION)
+  {
     clockSelectBits = _BV(CS10);
     pwmPeriod = cycles;
-    } else
-    if (cycles < TIMER1_RESOLUTION * 8) {
+  }
+  else if (cycles < TIMER1_RESOLUTION * 8)
+  {
     clockSelectBits = _BV(CS11);
     pwmPeriod = cycles / 8;
-    } else
-    if (cycles < TIMER1_RESOLUTION * 64) {
+  }
+  else if (cycles < TIMER1_RESOLUTION * 64)
+  {
     clockSelectBits = _BV(CS11) | _BV(CS10);
     pwmPeriod = cycles / 64;
-    } else
-    if (cycles < TIMER1_RESOLUTION * 256) {
+  }
+  else if (cycles < TIMER1_RESOLUTION * 256)
+  {
     clockSelectBits = _BV(CS12);
     pwmPeriod = cycles / 256;
-    } else
-    if (cycles < TIMER1_RESOLUTION * 1024) {
+  }
+  else if (cycles < TIMER1_RESOLUTION * 1024)
+  {
     clockSelectBits = _BV(CS12) | _BV(CS10);
     pwmPeriod = cycles / 1024;
-    } else {
+  }
+  else
+  {
     clockSelectBits = _BV(CS12) | _BV(CS10);
     pwmPeriod = TIMER1_RESOLUTION - 1;
-    }
-    ICR1 = pwmPeriod;
-    TCCR1B = _BV(WGM13) | clockSelectBits; // starts the timer
+  }
+  ICR1 = pwmPeriod;
+  TCCR1B = _BV(WGM13) | clockSelectBits; // starts the timer
 }
 
-void TimerCounter::stop() {
-    TCCR1B = _BV(WGM13);
+void TimerCounter::stop()
+{
+  TCCR1B = _BV(WGM13);
 }
 
-void TimerCounter::attachInterrupt(timerCallback isr) {
-    isrCallback = isr;
-    TIMSK1 = _BV(TOIE1);
+void TimerCounter::attachInterrupt(timerCallback isr)
+{
+  isrCallback = isr;
+  TIMSK1 = _BV(TOIE1);
 }
 
 ISR(TIMER1_OVF_vect)
@@ -314,62 +368,67 @@ ISR(TIMER1_OVF_vect)
 }
 
 #elif defined(__SAMD21__)
-  // The following, including the MyTC3Timer class, is a modified version of SAMDTimer (from SAMD_TimerInterrupt)
-  // incorporating significant fixes to period accuracy and reducing instruction count of setInterval function
-  // see https://github.com/khoih-prog/SAMD_TimerInterrupt/issues/18
-  // and https://github.com/khoih-prog/SAMD_TimerInterrupt/issues/17
-  // (see https://github.com/stripwax/SAMD_TimerInterrupt )
-  // The author of SAMD_TimerInterrupt has made it clear that they have no intention to address these behaviours,
-  // so we must resort to not using SAMD_TimerInterrupt...
-  // As an aside, the TimerTC3 library also has the same bugs (as well as one or two others), as it is derived from
-  // the same logic as SAMD_TimerInterrupt, and therefore also cannot be used by this project...
-  
-  static timerCallback TC3_callback;
-  
-  void TC3_Handler()
+
+#warning SAMD21
+// The following, including the MyTC3Timer class, is a modified version of SAMDTimer (from SAMD_TimerInterrupt)
+// incorporating significant fixes to period accuracy and reducing instruction count of setInterval function
+// see https://github.com/khoih-prog/SAMD_TimerInterrupt/issues/18
+// and https://github.com/khoih-prog/SAMD_TimerInterrupt/issues/17
+// (see https://github.com/stripwax/SAMD_TimerInterrupt )
+// The author of SAMD_TimerInterrupt has made it clear that they have no intention to address these behaviours,
+// so we must resort to not using SAMD_TimerInterrupt...
+// As an aside, the TimerTC3 library also has the same bugs (as well as one or two others), as it is derived from
+// the same logic as SAMD_TimerInterrupt, and therefore also cannot be used by this project...
+
+static timerCallback TC3_callback;
+
+void TC3_Handler()
+{
+  // get timer struct
+  TcCount16 *TC = (TcCount16 *)TC3;
+
+  // If the compare register matching the timer count, trigger this interrupt
+  if (TC->INTFLAG.bit.MC0 == 1)
   {
-    // get timer struct
-    TcCount16* TC = (TcCount16*) TC3;
-    
-    // If the compare register matching the timer count, trigger this interrupt
-    if (TC->INTFLAG.bit.MC0 == 1) 
-    {
-      if (TC3_callback)
-        (*TC3_callback)();
-      TC->INTFLAG.bit.MC0 = 1; // write 1 here, to clear the interrupt tr
-    }
+    if (TC3_callback)
+      (*TC3_callback)();
+    TC->INTFLAG.bit.MC0 = 1; // write 1 here, to clear the interrupt tr
   }
-  
-#define SAMD_TC3        ((TcCount16*) TC3)
+}
+
+#define SAMD_TC3 ((TcCount16 *)TC3)
 #include "Arduino.h"
-  
+
 unsigned long _current_microseconds;
 TimerCounter::TimerCounter()
 {
   _current_microseconds = 0;
   TC3_callback = NULL;
 }
-    
-void TimerCounter::initialize(unsigned long microseconds=1000)
+
+void TimerCounter::initialize(unsigned long microseconds = 1000)
 {
-  TcCount16* _Timer = SAMD_TC3;
+  TcCount16 *_Timer = SAMD_TC3;
 
   noInterrupts();
-  REG_GCLK_CLKCTRL = (uint16_t) (GCLK_CLKCTRL_CLKEN | GCLK_CLKCTRL_GEN_GCLK0 | GCLK_CLKCTRL_ID (GCM_TCC2_TC3));
-  
-  while ( GCLK->STATUS.bit.SYNCBUSY);
-          
+  REG_GCLK_CLKCTRL = (uint16_t)(GCLK_CLKCTRL_CLKEN | GCLK_CLKCTRL_GEN_GCLK0 | GCLK_CLKCTRL_ID(GCM_TCC2_TC3));
+
+  while (GCLK->STATUS.bit.SYNCBUSY)
+    ;
+
   _Timer->CTRLA.reg &= ~TC_CTRLA_ENABLE; // ensure clock is disabled.  necessary, in order to configure clock, anyway.
 
   // Use the 16-bit timer
   _Timer->CTRLA.reg |= TC_CTRLA_MODE_COUNT16;
-  
-  while (_Timer->STATUS.bit.SYNCBUSY);
+
+  while (_Timer->STATUS.bit.SYNCBUSY)
+    ;
 
   // Use match mode so that the timer counter resets when the count matches the compare register
   _Timer->CTRLA.reg |= TC_CTRLA_WAVEGEN_MFRQ;
-  
-  while (_Timer->STATUS.bit.SYNCBUSY);
+
+  while (_Timer->STATUS.bit.SYNCBUSY)
+    ;
 
   TC3_callback = NULL;
 
@@ -379,7 +438,7 @@ void TimerCounter::initialize(unsigned long microseconds=1000)
 
 void TimerCounter::setPeriod(unsigned long microseconds)
 {
-  TcCount16* _Timer = SAMD_TC3;
+  TcCount16 *_Timer = SAMD_TC3;
   if (_current_microseconds == microseconds)
   {
     // nothing to do - timer is already set for the correct
@@ -405,116 +464,122 @@ void TimerCounter::setPeriod(unsigned long microseconds)
     return;
 
   // otherwise, set new timer registers
-  
+
   _current_microseconds = microseconds;
-  
+
   bool ctrla_enabled = _Timer->CTRLA.reg & TC_CTRLA_ENABLE;
-  
+
   _Timer->CTRLA.reg &= ~TC_CTRLA_ENABLE;
-  while (_Timer->STATUS.bit.SYNCBUSY);
+  while (_Timer->STATUS.bit.SYNCBUSY)
+    ;
 
   _Timer->CTRLA.reg &= ~(TC_CTRLA_PRESCALER_DIV1024 | TC_CTRLA_PRESCALER_DIV256 | TC_CTRLA_PRESCALER_DIV64 | TC_CTRLA_PRESCALER_DIV16 | TC_CTRLA_PRESCALER_DIV8 | TC_CTRLA_PRESCALER_DIV4 | TC_CTRLA_PRESCALER_DIV2 | TC_CTRLA_PRESCALER_DIV1);
-  while (_Timer->STATUS.bit.SYNCBUSY);
+  while (_Timer->STATUS.bit.SYNCBUSY)
+    ;
 
-  uint32_t cycles = (F_CPU/1000000) * microseconds;
-  if (cycles > (65535*256)) 
+  uint32_t cycles = (F_CPU / 1000000) * microseconds;
+  if (cycles > (65535 * 256))
   {
     // Set prescaler to 1024
     _Timer->CTRLA.reg |= TC_CTRLA_PRESCALER_DIV1024;
     cycles >>= 10;
-  } 
-  else if (cycles > (65535*64))
+  }
+  else if (cycles > (65535 * 64))
   {
     // Set prescaler to 256
     _Timer->CTRLA.reg |= TC_CTRLA_PRESCALER_DIV256;
     cycles >>= 8;
-  } 
-  else if (cycles > (65535*16))
+  }
+  else if (cycles > (65535 * 16))
   {
     // Set prescaler to 64
     _Timer->CTRLA.reg |= TC_CTRLA_PRESCALER_DIV64;
     cycles >>= 6;
-  } 
-  else if (cycles > (65535*8))
+  }
+  else if (cycles > (65535 * 8))
   {
     // Set prescaler to 16
     _Timer->CTRLA.reg |= TC_CTRLA_PRESCALER_DIV16;
     cycles >>= 4;
-  } 
-  else if (cycles > (65535*4))
+  }
+  else if (cycles > (65535 * 4))
   {
     // Set prescaler to 8
     _Timer->CTRLA.reg |= TC_CTRLA_PRESCALER_DIV8;
     cycles >>= 3;
-  } 
-  else if (cycles > (65535*2))
+  }
+  else if (cycles > (65535 * 2))
   {
     // Set prescaler to 4
     _Timer->CTRLA.reg |= TC_CTRLA_PRESCALER_DIV4;
     cycles >>= 2;
-  } 
+  }
   else if (cycles > 65535)
   {
     // Set prescaler to 2
     _Timer->CTRLA.reg |= TC_CTRLA_PRESCALER_DIV2;
     cycles >>= 1;
-  } 
+  }
   else
   {
     // Set prescaler to 1, cycles is unchanged
     _Timer->CTRLA.reg |= TC_CTRLA_PRESCALER_DIV1;
   }
-  while (_Timer->STATUS.bit.SYNCBUSY);
+  while (_Timer->STATUS.bit.SYNCBUSY)
+    ;
 
   _Timer->CC[0].reg = cycles;
-  while (_Timer->STATUS.bit.SYNCBUSY);
+  while (_Timer->STATUS.bit.SYNCBUSY)
+    ;
 
   if (ctrla_enabled)
   {
     // so re-enable the clock
     _Timer->CTRLA.reg |= TC_CTRLA_ENABLE;
-    while (_Timer->STATUS.bit.SYNCBUSY); // per datasheet, sync is not required when just setting the enabled bit
+    while (_Timer->STATUS.bit.SYNCBUSY)
+      ; // per datasheet, sync is not required when just setting the enabled bit
   }
 
-//    TODO: make this only disable/enable the timer (via CTRLA) if the prescaler actually changed
-//    (if prescaler didn't change, you could just set the new CC[0].reg , which should be super quick to do)
+  //    TODO: make this only disable/enable the timer (via CTRLA) if the prescaler actually changed
+  //    (if prescaler didn't change, you could just set the new CC[0].reg , which should be super quick to do)
 
-//    TODO use the fancy code instead
-//      // Make sure the count is in a proportional position to where it was
-//      // to prevent any jitter or disconnect when changing the compare value.
-//      _Timer->READREQ.reg = TC_READREQ_RREQ | TC_READREQ_ADDR(0x10); // 0x10 is the offset of the 16-bit count register
-//      while (_Timer->STATUS.bit.SYNCBUSY);
-//      uint16_t prev_counter = _Timer->COUNT.reg;
-//
-//      // cannot update ctrla at the same time as the enabled bit is set
-//      _Timer->CTRLA.reg &= ~TC_CTRLA_ENABLE;
-//      while (_Timer->STATUS.bit.SYNCBUSY);
-//
-//      // need to synchronise the count and cc values
-//      _Timer->READREQ.reg = TC_READREQ_RREQ | TC_READREQ_ADDR(0x18); // 0x18 is the offset of the 16-bit CC0 register
-//      while (_Timer->STATUS.bit.SYNCBUSY);
-//
-//      uint16_t old_compare_value = _Timer->CC[0].reg;
-//      _Timer->CC[0].reg = (uint16_t)(-1); // max, so that changing Count doesn't end up wrapping it back to zero again due to the continuous comparison
-//
-//      _Timer->COUNT.reg = map(prev_counter, 0, old_compare_value, 0, _compareValue);
-//      while (_Timer->STATUS.bit.SYNCBUSY);
-//      
-//      _Timer->CC[0].reg = _compareValue;
-//      while (_Timer->STATUS.bit.SYNCBUSY);
-//
-//      _Timer->CTRLA.reg = ctrla | TC_CTRLA_ENABLE;
-//      while (_Timer->STATUS.bit.SYNCBUSY);
+  //    TODO use the fancy code instead
+  //      // Make sure the count is in a proportional position to where it was
+  //      // to prevent any jitter or disconnect when changing the compare value.
+  //      _Timer->READREQ.reg = TC_READREQ_RREQ | TC_READREQ_ADDR(0x10); // 0x10 is the offset of the 16-bit count register
+  //      while (_Timer->STATUS.bit.SYNCBUSY);
+  //      uint16_t prev_counter = _Timer->COUNT.reg;
+  //
+  //      // cannot update ctrla at the same time as the enabled bit is set
+  //      _Timer->CTRLA.reg &= ~TC_CTRLA_ENABLE;
+  //      while (_Timer->STATUS.bit.SYNCBUSY);
+  //
+  //      // need to synchronise the count and cc values
+  //      _Timer->READREQ.reg = TC_READREQ_RREQ | TC_READREQ_ADDR(0x18); // 0x18 is the offset of the 16-bit CC0 register
+  //      while (_Timer->STATUS.bit.SYNCBUSY);
+  //
+  //      uint16_t old_compare_value = _Timer->CC[0].reg;
+  //      _Timer->CC[0].reg = (uint16_t)(-1); // max, so that changing Count doesn't end up wrapping it back to zero again due to the continuous comparison
+  //
+  //      _Timer->COUNT.reg = map(prev_counter, 0, old_compare_value, 0, _compareValue);
+  //      while (_Timer->STATUS.bit.SYNCBUSY);
+  //
+  //      _Timer->CC[0].reg = _compareValue;
+  //      while (_Timer->STATUS.bit.SYNCBUSY);
+  //
+  //      _Timer->CTRLA.reg = ctrla | TC_CTRLA_ENABLE;
+  //      while (_Timer->STATUS.bit.SYNCBUSY);
 }
-    
+
 void TimerCounter::stop()
 {
   noInterrupts();
-  TcCount16* _Timer = SAMD_TC3;
+  TcCount16 *_Timer = SAMD_TC3;
 
   // disable the timer
   _Timer->CTRLA.reg &= ~TC_CTRLA_ENABLE;
-  while (_Timer->STATUS.bit.SYNCBUSY);
+  while (_Timer->STATUS.bit.SYNCBUSY)
+    ;
 
   // Disable the compare interrupt
   SAMD_TC3->INTENCLR.reg = 0;
@@ -528,14 +593,15 @@ void TimerCounter::attachInterrupt(timerCallback isr)
 {
   noInterrupts();
 
-  TcCount16* _Timer = SAMD_TC3;
+  TcCount16 *_Timer = SAMD_TC3;
 
   // disable the timer (this might not be necessary)
   _Timer->CTRLA.reg &= ~TC_CTRLA_ENABLE;
-  while (_Timer->STATUS.bit.SYNCBUSY);
-  
+  while (_Timer->STATUS.bit.SYNCBUSY)
+    ;
+
   TC3_callback = isr;
-  
+
   // Enable the compare interrupt
   SAMD_TC3->INTENSET.reg = 0;
   SAMD_TC3->INTENSET.bit.MC0 = 1;
@@ -543,62 +609,135 @@ void TimerCounter::attachInterrupt(timerCallback isr)
 
   // enable the timer:
   _Timer->CTRLA.reg |= TC_CTRLA_ENABLE;
-  while (_Timer->STATUS.bit.SYNCBUSY);
-  
+  while (_Timer->STATUS.bit.SYNCBUSY)
+    ;
+
   interrupts();
 }
 
 #elif defined(ESP32)
 
-timerCallback ESPTimerCallback;
+timerCallback ESPTimerCallback = NULL;
+portMUX_TYPE timerMux = portMUX_INITIALIZER_UNLOCKED;
 
-void ARDUINO_ISR_ATTR onTimer(){
-  // just call the callback
-  if (ESPTimerCallback)
+
+void ARDUINO_ISR_ATTR onTimer()
+{
+  portENTER_CRITICAL_ISR(&timerMux);
+  if ( ESPTimerCallback != NULL ) {   // just call the callback
+    
     (*ESPTimerCallback)();
+    
+  }
+  portEXIT_CRITICAL_ISR(&timerMux);
 }
 
-hw_timer_t * timer = NULL;
+// hw_timer_t *timer = NULL;
 
 TimerCounter::TimerCounter()
 {
   ESPTimerCallback = NULL;
+
+#ifdef SERIALSCREEN
+  Serial.println("TimerCounter::TimerCounter()");
+#endif
 }
 
-void TimerCounter::initialize(unsigned long microseconds=1000000)
+void TimerCounter::initialize(unsigned long microseconds = 1000000UL)
 {
+
   ESPTimerCallback = NULL;
-  if (timer==NULL)
+
+
+#if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
+
+if (_timer == NULL)
+  {
+
+    //    uint32_t frequency = 1000000 / microseconds;
+
+    _timer = timerBegin(1000000); // we tick per ms
+    if (_timer != NULL)
+      timerAlarm(_timer, microseconds, true, 0 /* repeat=unlimited */);
+    #ifdef SERIALSCREEN
+    else 
+      Serial.println("TimerCounter::initialize() - NULL returned");
+    #endif
+  } else {
+      timerAlarm(_timer, microseconds, true, 0 /* repeat=unlimited */);
+      timerRestart(_timer);
+  }
+
+#else
+
+  if (_timer == NULL)
   {
     // count microseconds - so divide CPU freq in Hz by 1e6
-    timer = timerBegin(0, F_CPU/1000000, true);
-    timerAttachInterrupt(timer, &onTimer, true);
-    timerAlarmWrite(timer, microseconds, true);
+    _timer = timerBegin(0, F_CPU / 1000000, true);
+    timerAttachInterrupt(_timer, &onTimer, true);
+    timerAlarmWrite(_timer, microseconds, true);
   }
+#endif
 }
 
-void TimerCounter::setPeriod(unsigned long microseconds)
+void ARDUINO_ISR_ATTR TimerCounter::setPeriod(unsigned long microseconds)
 {
-  timerAlarmWrite(timer, microseconds, true);
+#if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
+  timerAlarm(_timer, microseconds, true, 0 /* repeat=unlimited */);
+  // timerRestart(_timer); // compatibility to Arduino: starts when setPeriod is called
+#else
+  timerAlarmWrite(_timer, microseconds, true);
+  timerAlarmEnable(_timer);
+  timerRestart(_timer); // compatibility to Arduino: starts when setPeriod is called
+#endif
 }
 
 void TimerCounter::stop()
 {
-  if(timer!=NULL)
-    timerAlarmDisable(timer);
+
+#if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
+  timerEnd(_timer);
+  _timer = NULL;
+
+#else
+  if (_timer != NULL)
+    timerAlarmDisable(_timer);
+#endif
 }
 
-void TimerCounter::attachInterrupt(timerCallback isr)
+void  TimerCounter::attInterrupt(timerCallback isr)
 {
-  isrCallback = isr;
+
+#ifdef SERIALSCREEN
+  Serial.println("TimerCounter::attInterrupt()");
+#endif
+
+  ESPTimerCallback = isr;
+
+#if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
+
+
+  if ( _timer != NULL )
+    timerAttachInterrupt(_timer, &onTimer);
+#ifdef SERIALSCREEN
+  else
+    Serial.println("TimerCounter::attInterrupt() - timer is null");
+#endif
+
+//  timerStart(_timer);
+#else
   timerAlarmEnable(timer);
+#endif
 }
 
 #elif defined(ESP8266)
 
+#error ESP8266
+
 timerCallback ESPTimerCallback;
 
-void IRAM_ATTR onTimer(){
+void IRAM_ATTR onTimer()
+{
   // just call the callback
   if (isrCallback)
     (*isrCallback)();
@@ -609,7 +748,7 @@ TimerCounter::TimerCounter()
   ESPTimerCallback = NULL;
 }
 
-void TimerCounter::initialize(unsigned long microseconds=1000000)
+void TimerCounter::initialize(unsigned long microseconds = 1000000)
 {
   ESPTimerCallback = NULL;
   // Divide CPU freq in Hz (e.g. 80000000) by 1e6 (=> 80) to determine how many ticks per microsecond
@@ -619,13 +758,13 @@ void TimerCounter::initialize(unsigned long microseconds=1000000)
   // (which is less than 2^23 i.e. 8338608)
   timer1_isr_init();
   timer1_attachInterrupt(onTimer);
-  timer1_write(microseconds*((F_CPU/1000000)/16));
+  timer1_write(microseconds * ((F_CPU / 1000000) / 16));
   timer1_enable(TIM_DIV16, TIM_EDGE, TIM_LOOP);
 }
 
 void TimerCounter::setPeriod(unsigned long microseconds)
 {
-  timer1_write(microseconds*((F_CPU/1000000)/16));
+  timer1_write(microseconds * ((F_CPU / 1000000) / 16));
   // timer1_write also (re)enables edge interrupts
 }
 

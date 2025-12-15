@@ -56,9 +56,25 @@
   
   #endif // 128x64 vs 128x32
 
+#ifndef ANIMATED_LOGO_128_64
+
   const unsigned char logo [] PROGMEM = {
   #include LOGO_header(_LOGOPATH, _LOGO)
   };
+  
+  #else // ANIMATED_LOGO_128_64
+  
+    #define _ANIMATED_LOGOPATH logos/128x64/logo_
+    #ifdef ANIMATED_LOGO_FILE
+      #define _ANIMATED_LOGO ANIMATED_LOGO_FILE
+    #else
+      #define _ANIMATED_LOGO arduino_anim
+    #endif
+
+    const unsigned char logo_anim [] PROGMEM = {
+    #include LOGO_header(_ANIMATED_LOGOPATH, _ANIMATED_LOGO)
+    };
+  #endif // ANIMATED_LOGO_128_64
 
 #endif  // OLED1306
 

@@ -134,6 +134,8 @@ static void device_power_off()
   #ifdef BUTTON_ADC
   pinMode(btnADC, INPUT); // treat buttons now as digital input instead of analog
   #endif
+
+  
   esp_deep_sleep_enable_gpio_wakeup(WAKEUP_BUTTON_PIN_BITMASK, ESP_GPIO_WAKEUP_GPIO_HIGH);
   esp_deep_sleep_start();
   // wakeup will reboot
