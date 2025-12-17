@@ -131,10 +131,7 @@ void bits_to_pulses()
   {
     // we have >0 (at most 8) pulse levels for some bits(s), so put this in the output buffer
     // and move on to the next bit(s)
-
-    
-    volatile buffer_data_t * _wb = writeBuffer+writepos;
-    
+    volatile byte * _wb = writeBuffer+writepos;
     noInterrupts();                       //Pause interrupts while we add a period to the buffer
     *_wb = 0x40 + (nbits-1); // = (1<<14)>>8;
     *(_wb+1) = bits;
@@ -444,12 +441,9 @@ void casduinoLoop()
       currentTask=TASK::GETFILEHEADER;
 
       const word _currentPeriod = period | 0x6000;
-      const buffer_data_t _b1 = _currentPeriod /256;
-      const buffer_data_t _b2 = _currentPeriod %256;
-      
-      volatile buffer_data_t * _wb = writeBuffer+writepos;
-    
-      
+      const BufferData_t _b1 = _currentPeriod /256;
+      const BufferData_t _b2 = _currentPeriod %256;
+      volatile BufferData_t * _wb = writeBuffer+writepos;
       noInterrupts();                       //Pause interrupts while we add a period to the buffer
       *_wb = _b1;
       *(_wb+1) = _b2;

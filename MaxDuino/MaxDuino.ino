@@ -177,20 +177,27 @@ SdBaseFile _tmpdirs[2];                // internal file pointers.  (*currentDir 
 SdBaseFile *currentDir = &_tmpdirs[0]; // SD card directory
 byte _alt_tmp_dir = 1;                 // which of the _tmpdirs is scratch (we flip this between 0 and 1)
 
+
 #ifdef FREERAM
+
 #ifndef filenameLength
 #define filenameLength 160
 #endif  // filenameLength 
+
 #ifndef nMaxPrevSubDirs
 #define nMaxPrevSubDirs 7
 #endif  // nMaxPrevSubDirs
-#else
+
+#else //FREERAM
+
 #ifndef filenameLength
 #define filenameLength 255
 #endif  // filenameLength
+
 #ifndef nMaxPrevSubDirs
 #define nMaxPrevSubDirs 10
 #endif // nMaxPrevSubDirs
+
 #endif // FREERAM
 
 #ifdef SORT_DIRS
@@ -372,6 +379,9 @@ void setup()
   }
 
 #ifdef USB_STORAGE_ENABLED
+  #ifdef SERIALSCREEN_DEBUG
+  Serial.println("Connecting Storage...");
+  #endif
   usb_detach();
   delay(500);
   usb_retach();

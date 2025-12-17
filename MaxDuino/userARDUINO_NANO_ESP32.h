@@ -5,7 +5,7 @@
 //#define USB_STORAGE_ENABLED
 
 // maximum clock speed that works with this board (depends also on MaxDuino PCB and supporting components)
-#define SD_SPI_CLOCK_SPEED SD_SCK_MHZ(20)
+#define SD_SPI_CLOCK_SPEED SD_SCK_MHZ(26)
 
 // ability to turn off (deep sleep) via holding down stop button
 // (most useful for battery-powered devices)
@@ -60,7 +60,7 @@
 //#define SERIALSCREEN_DEBUG // For testing and debugging
 // #define FREERAM                   // Changing filenameLength from 255 to 190
 #define LARGEBUFFER // small buffer size used by default to free RAM
-#define buffsize 512
+
 
 // #define LCD_I2C_ADDR    0x27        // Set the i2c address of your 1602LCD usually 0x27
 // #define LCDSCREEN16x2               // Set if you are using a 1602 LCD screen
@@ -77,18 +77,18 @@
 
 #define btnRoot_AS_PIVOT // This requires being able to simultaneously press multiple buttons, and with BUTTON_ADC this is not [easily] possible.
 
-//#define TURBO_MODES // control TAP/TZX turbomodes by btnRoot during pause
+#define TURBO_MODES // control TAP/TZX turbomodes by btnRoot during pause
 
-//#define EXTRA_LEDS // Use extra LEDs - power and play indication
+#define EXTRA_LEDS // Use extra LEDs - power and play indication
 
 
 #define SHOW_DIRPOS
 //#define SHOW_STATUS_LCD
-//#define SHOW_DIRNAMES
-#define SHOW_BLOCKPOS_LCD
+#define SHOW_DIRNAMES
+//#define SHOW_BLOCKPOS_LCD
 
 #define scrollWait 1000 // Delay before scrolling starts
-#define scrollSpeed 100 // text scroll delay
+#define scrollSpeed 80 // text scroll delay
 
 #define I2CFAST
 // #define XY                         // use original settings for Oled line 0,1 and status for menu
@@ -141,11 +141,6 @@
 // for list of logos, see filenames in "logos" folder, and remove the logo_ prefix from the filename
 // either use the below defines, or use -DLOGO
 //#define LOGO_128_64 esp32nano
-//#define ANIMATED_LOGO_128_64 
-//#define ANIMATED_LOGO_FILE arduino_anim
-//#define ANIMATED_LOGO_DELAY 50
-//#define ANIMATED_LOGO_FRAMES 9
-
 // #define LOGO_128_32 LOGOMAXDUINO2
 // #define LOGO_84_48 LOGOMAXDUINO2
 
@@ -153,8 +148,22 @@
 //      FONTS      //
 /////////////////////
 
-// #define DoubleFont
+#define DoubleFont
 #define FONT8x8 SpectrumFont
 #define FONT8x16 atariST8x16
 
-// #define SORT_DIRS                      // Use extra ram of ESP32S3 for sorting entries. At the moment sorting is case insensitive and directories are not put as first
+
+//--------------------------------//
+
+//      ESP32S3 Enhancements      //
+//--------------------------------//
+#define ANIMATED_LOGO_128_64                // new animated logos support
+#define ANIMATED_LOGO_FILE arduino_anim
+#define ANIMATED_LOGO_DELAY 50              // frame delay in msec
+#define ANIMATED_LOGO_FRAMES 9              // number of frame cycles to show
+
+#define USE_ICONS                       // show status line using icons
+// 
+#define SORT_DIRS                      // Use extra ram of ESP32S3 for sorting entries. At the moment sorting is case insensitive and directories are not put as first
+#define buffsize 254                   // larger buffer size - we are much less limited in memory 
+                                        // does not work yet if > 254- need to check

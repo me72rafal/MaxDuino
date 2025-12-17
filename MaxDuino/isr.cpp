@@ -5,47 +5,48 @@
 #include "current_settings.h"
 #include "TimerCounter.h"
 
-
-//ISR Variables accessed/written by main loop
-volatile byte isStopped=false;
-volatile byte pinState=LOW;
+// ISR Variables accessed/written by main loop
+volatile byte isStopped = false;
+volatile byte pinState = LOW;
 volatile bool isPauseBlock = false;
 volatile bool wasPauseBlock = false;
-  
 
-void reset_output_state() {
+// -  -----------------------------------------------------------------------------------
+void reset_output_state()
+{
   // not really part of the ISR, just part of the output
-  pinState=LOW;
+  pinState = LOW;
   WRITE_LOW;
-  wasPauseBlock=false;
-  isPauseBlock=false;
-  
-  #ifdef EXTRA_LEDS
-          USER_LED_OFF;
-  #endif
+  wasPauseBlock = false;
+  isPauseBlock = false;
+
+#ifdef EXTRA_LEDS
+  USER_LED_OFF;
+#endif
 }
 
+// ------------------------------------------------------------------------------------
 #ifndef ESP32
-void wave2() {
+void wave2()
+{
 #else
 void ARDUINO_ISR_ATTR wave2() {
 #endif //ESP32
 
-
-  //ISR Output routine
-//  unsigned long zeroTime = micros();
-  word workingPeriod = word(readBuffer[readpos], readBuffer[readpos+1]);
+  // ISR Output routine
+  //  unsigned long zeroTime = micros();
+  word workingPeriod = word(readBuffer[readpos], readBuffer[readpos + 1]);
   byte pauseFlipBit = false;
   unsigned long newTime;
-  #ifdef DIRECT_RECORDING
+#ifdef DIRECT_RECORDING
   static unsigned long directSampleLength;
-  #endif
+#endif
 
-  #ifdef EXTRA_LEDS
-    USER_LED_ON;
-  #endif
- 
-  if(isStopped)
+#ifdef EXTRA_LEDS
+  USER_LED_ON;
+#endif
+
+  if (isStopped)
   {
 #ifdef EXTRA_LEDS
     USER_LED_OFF;
@@ -53,58 +54,67 @@ void ARDUINO_ISR_ATTR wave2() {
 
     newTime = 50000;
     goto _set_period;
-
-
   }
 
-  if bitRead(workingPeriod, 15)          
+  if bitRead (workingPeriod, 15)
   {
-    bitClear(workingPeriod,15);         //Clear pause block flag
+    bitClear(workingPeriod, 15); // Clear pause block flag
 
-    //Handle special 'ending' pause
-    if (bitRead(workingPeriod, 13)) {
-      bitClear(workingPeriod,13);
-      newTime = workingPeriod;
-      //pinState = LOW;
-      //WRITE_LOW;
-      pinState = !pinState;
-
-      if (pinState == LOW)
-        WRITE_LOW;  
-      else 
-        WRITE_HIGH;
-     
-      goto _next;
-    }   
- 
-    //If bit 15 of the current period is set we're about to run a pause
-    //Pauses start with a 1.5ms where the output is untouched after which the output is set LOW
-    //Pause block periods are stored in milliseconds not microseconds
     isPauseBlock = true;
     if (!wasPauseBlock)
       pauseFlipBit = true;
+
+    // Handle special 'ending' pause
+    if (bitRead(workingPeriod, 13))
+    {
+      bitClear(workingPeriod, 13);
+      newTime = workingPeriod;
+
+      // pinState = LOW;
+      // WRITE_LOW;
+
+      if (pauseFlipBit || pinState == HIGH )
+      {
+        pinState = !pinState;
+        if (pinState == LOW)
+          WRITE_LOW;
+        else
+          WRITE_HIGH;
+
+        wasPauseBlock = true;
+        goto _next;
+      }
+      else
+      {
+        pinState = LOW;
+        WRITE_LOW;
+        goto _next;
+      }
+    }
+
+    // If bit 15 of the current period is set we're about to run a pause
+    // Pauses start with a 1.5ms where the output is untouched after which the output is set LOW
+    // Pause block periods are stored in milliseconds not microseconds
   }
-  #ifdef DIRECT_RECORDING
+#ifdef DIRECT_RECORDING
+
   else if (bitRead(workingPeriod, 14))
   {
-    if bitRead(workingPeriod, 13)
+    if bitRead (workingPeriod, 13)
     {
       // this signifies the start of a direct recording block, where we encode the sample period
       directSampleLength = workingPeriod & 0x1fff;
       readpos += 2;
-      if(readpos >= buffsize)                  //Swap buffer pages if we've reached the end
+      if (readpos >= buffsize) // Swap buffer pages if we've reached the end
       {
         readpos = 0;
         // swap read and write buffers
-
-        
-        volatile buffer_data_t * tmp = readBuffer;
-        
+        volatile byte *tmp = readBuffer;
         readBuffer = writeBuffer;
         writeBuffer = tmp;
-        morebuff = true;                  //Request more data to fill inactive page
-      } 
-      workingPeriod = word(readBuffer[readpos], readBuffer[readpos+1]);
+        morebuff = true; // Request more data to fill inactive page
+      }
+      workingPeriod = word(readBuffer[readpos], readBuffer[readpos + 1]);
     }
     newTime = directSampleLength;
 
@@ -113,14 +123,17 @@ void ARDUINO_ISR_ATTR wave2() {
     //         |
     //         +-- this is bit 7
     //
-    if bitRead(workingPeriod, 7) {
+    if bitRead (workingPeriod, 7)
+    {
       pinState = !LOW;
       WRITE_HIGH;
-    } else {
+    }
+    else
+    {
       pinState = LOW;
       WRITE_LOW;
     }
-    
+
     if (workingPeriod & 0x0700)
     {
       // more bits remaining
@@ -129,17 +142,18 @@ void ARDUINO_ISR_ATTR wave2() {
       // and decrement the iii by 1 (and we knowing iii > 0 because we just checked that)
       // Decrementing iii by 1 is the same as decrementing workingPeriod by 0x0100
       // Please note: we write this back into the READ buffer = the buffer that the ISR reads from
-      readBuffer[readpos] = (workingPeriod>>8)-1;
-      readBuffer[readpos+1] = (workingPeriod&0x7f)<<1;
-      goto _set_period;  // skips the part where we move readpos += 2 because we're using the same readpos now
+      readBuffer[readpos] = (workingPeriod >> 8) - 1;
+      readBuffer[readpos + 1] = (workingPeriod & 0x7f) << 1;
+      goto _set_period; // skips the part where we move readpos += 2 because we're using the same readpos now
     }
     else
     {
       goto _next;
     }
   }
-  #endif
-  else if (workingPeriod==0)
+#endif // DIRECT_RECORDING
+
+  else if (workingPeriod == 0)
   {
     newTime = 1000; // Just in case we have a 0 in the buffer
     goto _next;
@@ -148,50 +162,51 @@ void ARDUINO_ISR_ATTR wave2() {
   if (pauseFlipBit || !isPauseBlock)
     pinState = !pinState;
 
-  if (pinState == LOW) 
-    WRITE_LOW;    
-  else 
+  // Set output pin according to pinState
+  if (pinState == LOW)
+    WRITE_LOW;
+  else
     WRITE_HIGH;
 
+  //  After all that, if it's a pause block set the pulse period
   if (isPauseBlock)
   {
-    if(pauseFlipBit)
+    if (pauseFlipBit)
     {
-      newTime = 1500;                     //Set 1.5ms initial pause block
-      pinState = TSXCONTROLzxpolarityUEFSWITCHPARITY;   
+      newTime = 1500; // Set 1.5ms initial pause block
+      pinState = TSXCONTROLzxpolarityUEFSWITCHPARITY;
       // reduce pause by 1ms as we've already pause for 1.5ms
       workingPeriod = workingPeriod - 1;
-      readBuffer[readpos] = workingPeriod /256;
-      readBuffer[readpos+1] = workingPeriod  %256;                
-      pauseFlipBit=false;
-      goto _set_period;  // skips the part where we move readpos += 2 because we're using the same readpos now
-    } else {
-      newTime = ((unsigned long)workingPeriod)*1000ul; //Set pause length in microseconds
-      isPauseBlock=false;
-      wasPauseBlock=true;
+      readBuffer[readpos] = workingPeriod / 256;
+      readBuffer[readpos + 1] = workingPeriod % 256;
+      pauseFlipBit = false;
+      goto _set_period; // skips the part where we move readpos += 2 because we're using the same readpos now
+    }
+    else
+    {
+      newTime = ((unsigned long)workingPeriod) * 1000ul; // Set pause length in microseconds
+      isPauseBlock = false;
+      wasPauseBlock = true;
     }
   }
   else
   {
-    wasPauseBlock=false;
-    newTime = workingPeriod;          //After all that, if it's not a pause block set the pulse period 
+    wasPauseBlock = false;
+    newTime = workingPeriod; // After all that, if it's not a pause block set the pulse period
   }
-  
+
 _next:
   readpos += 2;
-  if(readpos >= buffsize)                  //Swap buffer pages if we've reached the end
+  if (readpos >= buffsize) // Swap buffer pages if we've reached the end
   {
     readpos = 0;
     // swap read and write buffers
-
-    
-    volatile buffer_data_t * tmp = readBuffer;
-    
+    volatile byte *tmp = readBuffer;
     readBuffer = writeBuffer;
     writeBuffer = tmp;
-    morebuff = true;                  //Request more data to fill inactive page
-  } 
+    morebuff = true; // Request more data to fill inactive page
+  }
 
 _set_period:
-  Timer.setPeriod(newTime);                 //Finally set the next pulse length
+  Timer.setPeriod(newTime); // Finally set the next pulse length
 }

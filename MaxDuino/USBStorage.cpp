@@ -14,7 +14,10 @@
  any redistribution
 *********************************************************************/
 
+
 #include "configs.h"
+#include "USBStorage.h"
+
 
 #ifdef USB_STORAGE_ENABLED
 
@@ -23,9 +26,11 @@
 
 Adafruit_USBD_MSC usb_msc;
 
+
 // Callback invoked when received READ10 command.
 // Copy disk's data to buffer (up to bufsize) and
 // return number of copied bytes (must be multiple of block size)
+// --------------------------------------------------------------------------------------------
 int32_t msc_read_cb (uint32_t lba, void* buffer, uint32_t bufsize)
 {
   bool rc = sd.card()->readSectors(lba, (uint8_t*) buffer, bufsize/512);
@@ -35,6 +40,7 @@ int32_t msc_read_cb (uint32_t lba, void* buffer, uint32_t bufsize)
 // Callback invoked when received WRITE10 command.
 // Process data in buffer to disk's storage and 
 // return number of written bytes (must be multiple of block size)
+// --------------------------------------------------------------------------------------------
 int32_t msc_write_cb (uint32_t lba, uint8_t* buffer, uint32_t bufsize)
 {
   bool rc = sd.card()->writeSectors(lba, buffer, bufsize/512);
@@ -43,25 +49,29 @@ int32_t msc_write_cb (uint32_t lba, uint8_t* buffer, uint32_t bufsize)
 
 // Callback invoked when WRITE10 command is completed (status received and accepted by host).
 // used to flush any pending cache.
+// --------------------------------------------------------------------------------------------
 void msc_flush_cb (void)
 {
   // nothing to do
-   sd.card()->syncDevice();
+  sd.card()->syncDevice();
   sd.cacheClear();   // clear file system's cache to force refreshx
 }
 
+// --------------------------------------------------------------------------------------------
 void usb_detach()
 {
   //usb_msc.detach();
   USBDevice.detach();
 }
 
+// --------------------------------------------------------------------------------------------
 void usb_retach()
 {
   //usb_msc.retach();
   USBDevice.attach();
 }
 
+// --------------------------------------------------------------------------------------------
 void setup_usb_storage()
 {
   // Set disk vendor id, product id and revision with string up to 8, 16, 4 characters respectively
@@ -76,10 +86,10 @@ void setup_usb_storage()
   usb_msc.begin();
 
   // If already enumerated, additional class driverr begin() e.g msc, hid, midi won't take effect until re-enumeration
-  if (TinyUSBDevice.mounted()) {
-    TinyUSBDevice.detach();
+  if (USBDevice.mounted()) {
+    USBDevice.detach();
     delay(10);
-    TinyUSBDevice.attach();
+    USBDevice.attach();
   }
 
   uint32_t sector_count = sd.card()->sectorCount();
@@ -87,8 +97,18 @@ void setup_usb_storage()
   // Set disk size, SD block size is always 512
   usb_msc.setCapacity(sector_count, 512);
 
+
+
   // MSC is ready for read/write
   usb_msc.setUnitReady(true);
+
+  while ( !Serial ) delay(10);
+
+  #ifdef SERIALSCREEN_DEBUG
+  Serial.println("USB storage initialized...");
+  #endif
+
+  delay (1000);
 }
 
 #endif
