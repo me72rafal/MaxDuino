@@ -432,8 +432,8 @@ void writeDataDirect16()
     // 5e7e:	81 83       	std	Z+1, r24	; 0x01
     // 5e80:	78 94       	sei
 
-    const BufferData_t  _b1 = currentByte;
-    volatile BufferData_t *_wb = writeBuffer + writepos;
+    const byte  _b1 = currentByte;
+    volatile byte *_wb = writeBuffer + writepos;
 
     noInterrupts(); // Pause interrupts while we add a period to the buffer
     *_wb = 0x47;    // = ((1<<14) + (7<<8))>>8
@@ -1325,10 +1325,10 @@ void TZXLoop()
 
 #endif // TURBO_MODES
 
-      const BufferData_t _b1 = currentPeriod / 256;
-      const BufferData_t _b2 = currentPeriod % 256;
+      const byte _b1 = currentPeriod / 256;
+      const byte _b2 = currentPeriod % 256;
 
-      volatile BufferData_t *_wb = writeBuffer + writepos;
+      volatile byte *_wb = writeBuffer + writepos;
 
       noInterrupts(); // Pause interrupts while we add a period to the buffer
       *_wb = _b1;

@@ -441,9 +441,9 @@ void casduinoLoop()
       currentTask=TASK::GETFILEHEADER;
 
       const word _currentPeriod = period | 0x6000;
-      const BufferData_t _b1 = _currentPeriod /256;
-      const BufferData_t _b2 = _currentPeriod %256;
-      volatile BufferData_t * _wb = writeBuffer+writepos;
+      const byte _b1 = _currentPeriod /256;
+      const byte _b2 = _currentPeriod %256;
+      volatile byte * _wb = writeBuffer+writepos;
       noInterrupts();                       //Pause interrupts while we add a period to the buffer
       *_wb = _b1;
       *(_wb+1) = _b2;

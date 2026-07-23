@@ -109,7 +109,7 @@ void ARDUINO_ISR_ATTR wave2() {
       {
         readpos = 0;
         // swap read and write buffers
-        volatile byte *tmp = readBuffer;
+        volatile byte * tmp = readBuffer;
         readBuffer = writeBuffer;
         writeBuffer = tmp;
         morebuff = true; // Request more data to fill inactive page
@@ -201,7 +201,7 @@ _next:
   {
     readpos = 0;
     // swap read and write buffers
-    volatile byte *tmp = readBuffer;
+    volatile byte * tmp = readBuffer;
     readBuffer = writeBuffer;
     writeBuffer = tmp;
     morebuff = true; // Request more data to fill inactive page

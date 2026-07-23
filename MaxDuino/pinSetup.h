@@ -75,6 +75,13 @@
 
 #elif defined(ARDUINO_NANO_ESP32)
 
+#if defined(BOARD_HAS_PIN_REMAP) && !defined(BOARD_USES_HW_GPIO_NUMBERS)
+
+// arduino pin definition
+#error warning Pin Remap used. Either compile without BOARD_HAS_PIN_REMAP or with BOARD_USES_HW_GPIO_NUMBERS to use GPIO numbers instead of Arduino pin numbers
+
+#else
+
 #define ledPower  8
 #define ledUser 6
 
@@ -87,9 +94,8 @@
     #define USER_LED_SET_VALUE     analogWrite( ledUser, ledvalue)
     #define USER_LED_OFF            analogWrite( ledUser, 0)
     #define USER_LED_ON            analogWrite( ledUser, 255)
-
-  #endif
-
+  #endif 
+#endif
 
 #else  //__AVR_ATmega328P__
   //#define MINIDUINO_AMPLI     // For A.Villena's Miniduino new design
@@ -201,16 +207,7 @@
 #if defined(BOARD_HAS_PIN_REMAP) && !defined(BOARD_USES_HW_GPIO_NUMBERS)
 
 // arduino pin definition
-#warning Pin Remap to Arduino used
-
-
-#define chipSelect    10
-#define btnPlay       A3            //Play Button
-#define btnStop       A2            //Stop Button
-#define btnUp         A0            //Up button
-#define btnDown       A1            //Down button
-#define btnMotor      6             //Motor Sense (connect pin to gnd to play, NC for pause)
-#define btnRoot       7             //Return to SD card root
+#error warning Pin Remap used. Either compile without BOARD_HAS_PIN_REMAP or with BOARD_USES_HW_GPIO_NUMBERS to use GPIO numbers instead of Arduino pin numbers
 
 #else
 
