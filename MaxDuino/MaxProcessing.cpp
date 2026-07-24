@@ -1181,10 +1181,6 @@ void TZXProcess()
 
     case BLOCKID::IDPAUSE:
 
-    #ifdef SERIALSCREEN
-      Serial.println("PAUSE BLOCK");
-    #endif
-
       if (temppause > 0)  
       {
         if (temppause > MAXPAUSE_PERIOD)

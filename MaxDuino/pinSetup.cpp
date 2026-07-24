@@ -166,6 +166,10 @@ void pinsetup()
   pinMode(btnDown,INPUT_PULLUP);
   pinMode(btnMotor, INPUT_PULLUP);
   pinMode(btnRoot, INPUT_PULLUP);
+
+  pinMode(0, OUTPUT);
+  pinMode(45, OUTPUT);
+  pinMode(46, OUTPUT);
   
 #ifdef EXTRA_LEDS
   pinMode( ledPower, OUTPUT );

@@ -1312,8 +1312,14 @@ void getMaxFile()
     maxFile = dirEntries.size()-1;
     dirEmpty = false;
     entry.close();
-  }
 
+    #ifdef EXTRA_LEDS 
+    analogWrite(ledPower, ( 140+maxFile<<2 )%256 ); // light up the LED to show progress of directory scan
+    #endif
+  }
+  #ifdef EXTRA_LEDS
+  analogWrite(ledPower, 255 ); // turn off the LED after directory scan is complete
+  #endif
 #else
   while (entry.openNext(currentDir, O_RDONLY))
   {
