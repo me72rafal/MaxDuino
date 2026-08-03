@@ -77,9 +77,9 @@
 #define XY2force                    // Use with care: delay interrupts and crash with other options, needs I2CFAST
 #define  I2CFAST                      // Use fast I2C mode for OLED, needs XY2force
 
-#define SHOW_CNTR
+//#define SHOW_CNTR
 #define SHOW_PCT
-//#define CNTRBASE 100                // 100 for sss, 60 for m:ss (sorry, no space for separator)
+#define CNTRBASE 100                // 100 for sss, 60 for m:ss (sorry, no space for separator)
 //#define ONPAUSE_POLCHG
 #define BLOCKMODE                   // REW or FF a block when in pause and Play to select it
 #define BLKSJUMPwithROOT            // use menu button in pause mode to switch blocks to jump
